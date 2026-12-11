@@ -4,8 +4,8 @@ import type { AlertDto, AlertsResponse, LineConfig, LineData } from "./types";
 
 const { Alert } = GtfsRealtimeBindings.transit_realtime;
 
-/** Alerts starting further ahead than this are left out. */
-const LOOKAHEAD = 7 * 24 * 3600;
+/** Alerts starting further ahead than this are left out. The app shows the first week's; later ones are behind a button. */
+const LOOKAHEAD = 26 * 7 * 24 * 3600;
 
 /** Effects about station facilities (car parks, lifts) rather than trains running: left out. */
 const NOTICE_EFFECTS = new Set(["OTHER_EFFECT", "UNKNOWN_EFFECT", "NO_EFFECT", "ACCESSIBILITY_ISSUE"]);
@@ -97,7 +97,7 @@ export function buildAlerts(feed: FeedMessage, line: LineConfig, data: LineData,
     const effect = Alert.Effect[a.effect ?? Alert.Effect.UNKNOWN_EFFECT] ?? "UNKNOWN_EFFECT";
     if (NOTICE_EFFECTS.has(effect)) continue;
 
-    // Periods still to finish and starting within the week; the first is the one running now or next.
+    // Periods still to finish and starting within LOOKAHEAD; the first is the one running now or next.
     const periods = (a.activePeriod ?? [])
       .map((p) => ({ start: toNum(p.start) || null, end: toNum(p.end) || null }))
       .filter((p) => (!p.end || p.end > now) && (!p.start || p.start <= now + LOOKAHEAD))
