@@ -2,18 +2,18 @@ import { useState } from "react";
 import type { AlertDto } from "../shared/types";
 import { dateFormat } from "../shared/time";
 import { calendarWeeks, disruptedDays } from "./calendar";
-import { hasLaterPeriods, keepComingWeek } from "./comingWeek";
-import { LaterDisruptionsButton } from "./LaterDisruptionsButton";
+import { keepComingWeek } from "./comingWeek";
 import { useNetwork, type Network, type Switch } from "./networks";
 
 interface Props {
   /** Each alert with the switches of the lines it's on. */
   alerts: { alert: AlertDto; lines: Switch[] }[] | undefined;
+  /** Whether to show disruptions starting after the coming week too. */
+  showLater: boolean;
   now: number;
 }
 
 const COLLAPSED_KEY = "disruptionsCollapsed";
-const LATER_KEY = "disruptionsLater";
 
 const time = (unix: number, timeZone: string) =>
   dateFormat("en-AU", timeZone, { hour: "numeric", minute: "2-digit", hour12: true })
@@ -206,57 +206,46 @@ function Notice({ alert, lines, descriptions, now }: Merged & { now: number }) {
   );
 }
 
-function readSavedFlag(key: string) {
+function savedCollapsed() {
   try {
-    return localStorage.getItem(key) === "1";
+    return localStorage.getItem(COLLAPSED_KEY) === "1";
   } catch {
     return false;
   }
 }
 
-function saveFlag(key: string, on: boolean) {
-  try {
-    localStorage.setItem(key, on ? "1" : "0");
-  } catch {
-    // Not remembered; fine.
-  }
-}
-
 /** All the disruptions on one board, styled after Metro's station posters (Sydney's after its platform displays). The orange bar folds it away. */
-export function Disruptions({ alerts, now }: Props) {
+export function Disruptions({ alerts, showLater, now }: Props) {
   const network = useNetwork();
-  const [collapsed, setCollapsed] = useState(() => readSavedFlag(COLLAPSED_KEY));
-  const [showLater, setShowLater] = useState(() => readSavedFlag(LATER_KEY));
-  if (!alerts?.length) return null;
-  const toggleCollapsed = () => {
-    setCollapsed(!collapsed);
-    saveFlag(COLLAPSED_KEY, !collapsed);
+  const [collapsed, setCollapsed] = useState(savedCollapsed);
+  const [shownLater, setShownLater] = useState(showLater);
+  const fold = (on: boolean) => {
+    setCollapsed(on);
+    try {
+      localStorage.setItem(COLLAPSED_KEY, on ? "1" : "0");
+    } catch {
+      // Not remembered; fine.
+    }
   };
-  const toggleLater = () => {
-    setShowLater(!showLater);
-    saveFlag(LATER_KEY, !showLater);
-    if (collapsed) toggleCollapsed();
-  };
-  const hasLater = hasLaterPeriods(alerts, now);
-  const notices = mergeAlike(showLater ? alerts : keepComingWeek(alerts, now), now, network);
-  if (!notices.length && !hasLater) return null;
-  const folded = collapsed || !notices.length;
+  // Asking for later disruptions unfolds the board, so they can be seen.
+  if (showLater !== shownLater) {
+    setShownLater(showLater);
+    if (showLater && collapsed) fold(false);
+  }
+  const notices = mergeAlike(showLater ? (alerts ?? []) : keepComingWeek(alerts ?? [], now), now, network);
+  if (!notices.length) return null;
   const hasNight = notices.some(({ alert }) => [...disruptedDays(alert.periods, now, network.timeZone).values()].includes("night"));
   return (
-    <aside className={`disruptions ${network.city}${folded ? " collapsed" : ""}`} aria-label="Disruptions">
-      <div className="disruptions-bar">
-        <button className="disruptions-fold" onClick={toggleCollapsed} aria-expanded={!folded} aria-label="Disruptions" />
+    <aside className={`disruptions ${network.city}${collapsed ? " collapsed" : ""}`} aria-label="Disruptions">
+      <button className="disruptions-bar" onClick={() => fold(!collapsed)} aria-expanded={!collapsed} aria-label="Disruptions">
         <span className="bang" aria-hidden>
           !
         </span>
-        <span className="disruptions-bar-end">
-          {hasLater && <LaterDisruptionsButton pressed={showLater} onToggle={toggleLater} />}
-          <svg className="chevron" viewBox="0 0 24 24" aria-hidden>
-            <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </span>
-      </div>
-      <div className="disruptions-body" hidden={folded}>
+        <svg className="chevron" viewBox="0 0 24 24" aria-hidden>
+          <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <div className="disruptions-body" hidden={collapsed}>
         {notices.map((n) => (
           <Notice key={n.id} {...n} now={now} />
         ))}

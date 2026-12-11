@@ -32,6 +32,7 @@ body { margin: 0; background: var(--bg); }
 .city-tab:hover, .city-tab[aria-selected="true"] { background: var(--highlight); color: var(--fg); }
 .city-tab:focus-visible { outline: 2px solid #0072ce; outline-offset: 2px; }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.title-buttons { display: flex; align-items: center; gap: 4px; }
 .icon-button.locate { color: #9aa3ad; }
 .icon-button.locate[aria-pressed="true"] { color: #0072ce; }
 .line-switches { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
@@ -128,14 +129,10 @@ footer { margin-top: 24px; }
 }
 .disruptions-bar {
   width: 100%; background: #f26a21; height: 34px; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 12px; color: #fff; position: relative; box-sizing: border-box;
+  padding: 0 12px; border: none; color: #fff; cursor: pointer; font: inherit;
 }
-.disruptions-bar:has(.disruptions-fold:hover) { background: #e05a12; }
-.disruptions-fold { position: absolute; inset: 0; border: none; background: none; padding: 0; cursor: pointer; }
-.disruptions-fold:focus-visible { outline: 2px solid #0072ce; outline-offset: -2px; }
-.disruptions-bar > span { pointer-events: none; }
-.disruptions-bar-end { display: flex; align-items: center; gap: 8px; }
-.disruptions-bar-end > button { pointer-events: auto; }
+.disruptions-bar:hover { background: #e05a12; }
+.disruptions-bar:focus-visible { outline: 2px solid #0072ce; outline-offset: -2px; }
 .chevron { width: 20px; height: 20px; transition: transform 0.15s; }
 .disruptions.collapsed .chevron { transform: rotate(-90deg); }
 .disruptions.collapsed::after { display: none; }
@@ -321,7 +318,7 @@ footer { margin-top: 24px; }
 }
 .disruptions.sydney::after { display: none; }
 .disruptions.sydney .disruptions-bar { background: var(--syd-orange); }
-.disruptions.sydney .disruptions-bar:has(.disruptions-fold:hover) { background: #e2560f; }
+.disruptions.sydney .disruptions-bar:hover { background: #e2560f; }
 .disruptions.sydney .bang { color: var(--syd-orange); }
 .disruptions.sydney .disruptions-body { padding: 0 0 12px; }
 .disruptions.sydney .notice { padding: 12px 0 10px; border-bottom: none; }

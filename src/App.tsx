@@ -11,6 +11,8 @@ import { TrainCard } from "./TrainCard";
 import { TripFinished } from "./TripFinished";
 import { useNearestStation } from "./useNearestStation";
 import { useNow, usePoll } from "./usePoll";
+import { hasLaterPeriods } from "./comingWeek";
+import { LaterDisruptionsButton } from "./LaterDisruptionsButton";
 
 /** About three times a minute; the API allows 24 calls a minute per feed. */
 const POLL_MS = 20_000;
@@ -26,6 +28,7 @@ function trainFromUrl() {
 }
 
 const NEAREST_KEY = "showNearest";
+const LATER_KEY = "showLaterDisruptions";
 /** Whether the train lines' or the tram routes' buttons are showing (Melbourne). */
 const MODE_KEY = "switchMode";
 type Mode = "train" | "tram";
@@ -74,6 +77,14 @@ function savedSwitches(network: Network): string[] {
     // Fall through to the default.
   }
   return network.defaultSwitches;
+}
+
+function savedShowLater() {
+  try {
+    return localStorage.getItem(LATER_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 function savedShowNearest() {
@@ -232,6 +243,16 @@ function CityMap({ network, onCity }: { network: Network; onCity: (city: City) =
     });
   }, []);
 
+  const [showLater, setShowLater] = useState(savedShowLater);
+  const toggleLater = () => {
+    setShowLater(!showLater);
+    try {
+      localStorage.setItem(LATER_KEY, showLater ? "0" : "1");
+    } catch {
+      // Not remembered; fine.
+    }
+  };
+
   const [showNearest, setShowNearest] = useState(savedShowNearest);
   const nearest = useNearestStation(showNearest, places);
   const nearestId = nearest.status === "found" ? nearest.id : null;
@@ -289,20 +310,23 @@ function CityMap({ network, onCity }: { network: Network; onCity: (city: City) =
         <CityTabs city={city} onCity={onCity} />
         <div className="title-row">
           <h1>{title}</h1>
-          <button
-            className="icon-button locate"
-            aria-pressed={showNearest}
-            onClick={() => toggleNearest(!showNearest)}
-            aria-label="Show nearest station"
-            title="Show nearest station"
-          >
-            {/* A crosshair. */}
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <circle cx={12} cy={12} r={7} fill="none" stroke="currentColor" strokeWidth={2} />
-              <circle cx={12} cy={12} r={2.5} fill="currentColor" />
-              <path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
-            </svg>
-          </button>
+          <div className="title-buttons">
+            {hasLaterPeriods(shownAlerts, now) && <LaterDisruptionsButton pressed={showLater} onToggle={toggleLater} />}
+            <button
+              className="icon-button locate"
+              aria-pressed={showNearest}
+              onClick={() => toggleNearest(!showNearest)}
+              aria-label="Show nearest station"
+              title="Show nearest station"
+            >
+              {/* A crosshair. */}
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <circle cx={12} cy={12} r={7} fill="none" stroke="currentColor" strokeWidth={2} />
+                <circle cx={12} cy={12} r={2.5} fill="currentColor" />
+                <path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
         </div>
         <p className="muted">
           {vehicles.error ? "Live data unavailable, retrying" : stale}
@@ -319,7 +343,7 @@ function CityMap({ network, onCity }: { network: Network; onCity: (city: City) =
           {...(city === "melbourne" && { buses: showBuses, onBuses: chooseBuses })}
         />
       </header>
-      <Disruptions alerts={shownAlerts} now={now} />
+      <Disruptions alerts={shownAlerts} showLater={showLater} now={now} />
       {!hasStations && <p className="warning">Station data hasn't been generated yet (npm run gtfs:{city}).</p>}
       <main>
         {!vehicles.error && (!vehicles.data || linked === "waiting") ? (
