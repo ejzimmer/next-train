@@ -171,6 +171,7 @@ function CityMap({ network, onCity }: { network: Network; onCity: (city: City) =
   const vehicles = usePoll<VehiclesResponse>(
     `/api/vehicles?city=${city}${tramRoutes ? `&trams=${tramRoutes}` : ""}${busRoutes ? `&buses=${busRoutes}` : ""}`,
     POLL_MS,
+    { keepDataOnUrlChange: true },
   );
 
   // A shared train: once the trains are in, show just its line with it boarded, or say its trip has finished.
