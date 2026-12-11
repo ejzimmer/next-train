@@ -1,12 +1,19 @@
 import { useEffect, useState } from "react";
 
-/** Fetches `url` every `intervalMs`, pausing while the tab is hidden. Nothing is fetched while `url` is null. */
-export function usePoll<T>(url: string | null, intervalMs: number) {
+/**
+ * Fetches `url` every `intervalMs`, pausing while the tab is hidden. Nothing is fetched while `url` is null.
+ * With `keepDataOnUrlChange`, the last response stays until the new url's arrives.
+ */
+export function usePoll<T>(
+  url: string | null,
+  intervalMs: number,
+  { keepDataOnUrlChange = false } = {},
+) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    setData(null);
+    if (!url || !keepDataOnUrlChange) setData(null);
     if (!url) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
@@ -39,7 +46,7 @@ export function usePoll<T>(url: string | null, intervalMs: number) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [url, intervalMs]);
+  }, [url, intervalMs, keepDataOnUrlChange]);
 
   return { data, error };
 }
