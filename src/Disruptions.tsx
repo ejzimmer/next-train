@@ -2,11 +2,14 @@ import { useState } from "react";
 import type { AlertDto } from "../shared/types";
 import { dateFormat } from "../shared/time";
 import { calendarWeeks, disruptedDays } from "./calendar";
+import { keepComingWeek } from "./comingWeek";
 import { useNetwork, type Network, type Switch } from "./networks";
 
 interface Props {
   /** Each alert with the switches of the lines it's on. */
   alerts: { alert: AlertDto; lines: Switch[] }[] | undefined;
+  /** Whether to show disruptions starting after the coming week too. */
+  showLater: boolean;
   now: number;
 }
 
@@ -212,23 +215,29 @@ function savedCollapsed() {
 }
 
 /** All the disruptions on one board, styled after Metro's station posters (Sydney's after its platform displays). The orange bar folds it away. */
-export function Disruptions({ alerts, now }: Props) {
+export function Disruptions({ alerts, showLater, now }: Props) {
   const network = useNetwork();
   const [collapsed, setCollapsed] = useState(savedCollapsed);
-  if (!alerts?.length) return null;
-  const toggle = () => {
-    setCollapsed(!collapsed);
+  const [shownLater, setShownLater] = useState(showLater);
+  const fold = (on: boolean) => {
+    setCollapsed(on);
     try {
-      localStorage.setItem(COLLAPSED_KEY, collapsed ? "0" : "1");
+      localStorage.setItem(COLLAPSED_KEY, on ? "1" : "0");
     } catch {
       // Not remembered; fine.
     }
   };
-  const notices = mergeAlike(alerts, now, network);
+  // Asking for later disruptions unfolds the board, so they can be seen.
+  if (showLater !== shownLater) {
+    setShownLater(showLater);
+    if (showLater && collapsed) fold(false);
+  }
+  const notices = mergeAlike(showLater ? (alerts ?? []) : keepComingWeek(alerts ?? [], now), now, network);
+  if (!notices.length) return null;
   const hasNight = notices.some(({ alert }) => [...disruptedDays(alert.periods, now, network.timeZone).values()].includes("night"));
   return (
     <aside className={`disruptions ${network.city}${collapsed ? " collapsed" : ""}`} aria-label="Disruptions">
-      <button className="disruptions-bar" onClick={toggle} aria-expanded={!collapsed} aria-label="Disruptions">
+      <button className="disruptions-bar" onClick={() => fold(!collapsed)} aria-expanded={!collapsed} aria-label="Disruptions">
         <span className="bang" aria-hidden>
           !
         </span>

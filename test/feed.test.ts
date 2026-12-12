@@ -184,10 +184,10 @@ describe("buildAlerts", () => {
     expect(alerts.some((a) => a.description.includes("Sunbury line services"))).toBe(false);
   });
 
-  it("drops alerts that have ended or start more than a week away", () => {
+  it("drops alerts that have ended or start more than 26 weeks away", () => {
     for (const a of alerts) {
       expect(a.end == null || a.end > now).toBe(true);
-      expect(a.start == null || a.start < now + 7 * 24 * 3600).toBe(true);
+      expect(a.start == null || a.start < now + 26 * 7 * 24 * 3600).toBe(true);
     }
   });
 });
@@ -306,6 +306,20 @@ describe("disruptedDays", () => {
       "2026-10-26": "night",
       "2026-10-27": "night",
     });
+  });
+
+  it("shows the first week of a closure running for months from a later start", () => {
+    const days = disruptedDays([{ start: melb(30, 20, 30), end: melb(30, 20, 30) + 120 * 24 * 3600 }], melb(1, 12));
+    expect([...days.keys()]).toEqual([
+      "2026-10-30",
+      "2026-10-31",
+      "2026-11-01",
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+    ]);
   });
 
   it("lays the days out in Monday-to-Sunday weeks", () => {

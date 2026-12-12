@@ -153,7 +153,7 @@ export interface AlertDto {
   /** Unix seconds of the current or next period; null when open-ended. */
   start: number | null;
   end: number | null;
-  /** Every period from now until a week ahead, for the calendar. */
+  /** Every period from now until months ahead, for the calendar. */
   periods: { start: number | null; end: number | null }[];
   /** Station ids named in the alert, when it's about particular stations. */
   stations: string[];

@@ -30,8 +30,8 @@ export function disruptedDays(
   for (const p of periods) {
     // From today: days already gone aren't shown.
     const start = Math.max(p.start ?? now, now);
-    // Open-ended alerts, and ones running for months (Brisbane's reduced timetables), show the coming week.
-    const end = p.end == null || p.end > now + LONG ? now + 7 * 24 * 3600 : p.end;
+    // Open-ended alerts, and ones running for months (Brisbane's reduced timetables), show their first week.
+    const end = p.end == null || p.end > start + LONG ? start + 7 * 24 * 3600 : p.end;
     for (let t = start; t < end; t += STEP) {
       const { date } = local(t - SERVICE_DAY_ENDS * 3600, timeZone);
       const { hour } = local(t, timeZone);

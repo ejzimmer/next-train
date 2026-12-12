@@ -32,6 +32,7 @@ body { margin: 0; background: var(--bg); }
 .city-tab:hover, .city-tab[aria-selected="true"] { background: var(--highlight); color: var(--fg); }
 .city-tab:focus-visible { outline: 2px solid #0072ce; outline-offset: 2px; }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.title-buttons { display: flex; align-items: center; gap: 4px; }
 .icon-button.locate { color: #9aa3ad; }
 .icon-button.locate[aria-pressed="true"] { color: #0072ce; }
 .line-switches { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
