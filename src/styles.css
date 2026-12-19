@@ -83,8 +83,8 @@ main { position: relative; }
 /* "You are here": a blue ring around the nearest station on each line, filled in on the closest of them. */
 .station-here { fill: none; stroke: var(--here); stroke-width: 1.5; }
 .station-here.closest { fill: color-mix(in srgb, var(--here) 22%, transparent); stroke-width: 3; }
-.train { fill: #ffd400; stroke: #0072ce; stroke-width: 2.5; stroke-linejoin: round; transition: transform 2s ease-in-out; }
-.train.stopped { fill: #0072ce; stroke: #ffd400; }
+.train { fill: var(--line); stroke: #ffffff; stroke-width: 3; stroke-linejoin: round; transition: transform 2s ease-in-out; }
+.train.stopped { fill: #ffffff; stroke: var(--line); }
 .train.stale { fill: #c9c9c9; stroke: #7a8a99; }
 .board-anchor { position: absolute; z-index: 2; }
 /* On phones: one spot above the map, kept on screen while the page scrolls. Room round it for the close button. */
@@ -167,9 +167,6 @@ footer { margin-top: 24px; }
 .cal-key .cal-day { width: 24px; height: 20px; }
 .cal-key .moon { width: 14px; height: 14px; }
 .bus-stretch { stroke: #ffffff; stroke-width: 3; stroke-dasharray: 6 6; fill: none; }
-.train.shared { fill: #ffffff; }
-.train.shared.stopped { fill: #0072ce; stroke: #ffffff; }
-.train.shared.stale { fill: #c9c9c9; stroke: #7a8a99; }
 .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0; margin: 4px 0 0; }
 .legend li { display: flex; align-items: center; gap: 4px; }
 .legend svg { overflow: visible; }
