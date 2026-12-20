@@ -122,7 +122,7 @@ export function LineMap({
   busVehicles = [],
 }: Props) {
   const network = useNetwork();
-  const { lines: LINES, stations: STATIONS, homeLine } = network;
+  const { lines: LINES, stations: STATIONS } = network;
   const scroller = useRef<HTMLDivElement>(null);
   const stopped = useStopped(vehicles);
   const geometry = useMemo(() => networkGeometry(lines, LINES, network), [lines, LINES, network]);
@@ -590,12 +590,16 @@ export function LineMap({
               const angle = p.angle + (v.direction === "citybound" ? 180 : 0);
               const dest = destinationOf(v);
               const select = () => onSelectTrain(v.tripId);
-              const tram = network.lineById[v.line]?.mode === "tram";
+              const line = network.lineById[v.line];
+              const tram = line?.mode === "tram";
               return (
                 <g
                   key={v.id}
-                  className={`train${tram ? " tram" : ""}${!homeLine || v.line === homeLine ? "" : " shared"}${age > STALE_AFTER || v.scheduled ? " stale" : stopped.has(v.id) ? " stopped" : ""}${selectedTrain === v.tripId ? " selected" : ""}`}
-                  style={{ transform: `translate(${p.x}px, ${p.y}px) rotate(${angle}deg)${tram ? " scale(0.55)" : ""}` }}
+                  className={`train${tram ? " tram" : ""}${age > STALE_AFTER || v.scheduled ? " stale" : stopped.has(v.id) ? " stopped" : ""}${selectedTrain === v.tripId ? " selected" : ""}`}
+                  style={{
+                    transform: `translate(${p.x}px, ${p.y}px) rotate(${angle}deg)${tram ? " scale(0.55)" : ""}`,
+                    ["--line" as string]: line?.colour,
+                  }}
                   onClick={select}
                   onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && select()}
                   role="button"
@@ -622,12 +626,9 @@ export function LineMap({
           </svg>
           {lines.length > 0 && (
             <Legend
-              homeName={homeLine && LINES.find((l) => l.id === homeLine)!.name}
-              home={!homeLine || lines.some((l) => l.id === homeLine)}
-              others={!!homeLine && lines.some((l) => l.id !== homeLine && l.mode !== "tram")}
               closed={closedStretches.length > 0}
-              trains={lines.some((l) => l.mode !== "tram")}
-              trams={lines.some((l) => l.mode === "tram")}
+              trainColour={lines.find((l) => l.mode !== "tram")?.colour}
+              tramColour={lines.find((l) => l.mode === "tram")?.colour}
               colour={lines[0].colour}
             />
           )}
@@ -701,39 +702,33 @@ function boardPosition(
 const ARROW = "M14,0 L-10,-11 L-5,0 L-10,11 Z";
 
 function Legend({
-  homeName,
-  home,
-  others,
   closed,
   colour,
-  trains,
-  trams,
+  trainColour,
+  tramColour,
 }: {
-  homeName: string | null;
-  home: boolean;
-  others: boolean;
   closed: boolean;
   colour: string;
-  trains: boolean;
-  trams: boolean;
+  trainColour?: string;
+  tramColour?: string;
 }) {
-  const items: [string, string][] = [
-    ...(!trains ? [] : home && others
-      ? ([
-          ["train", `${homeName} train`],
-          ["train shared", "Other trains"],
-        ] as [string, string][])
-      : [[home ? "train" : "train shared", "Train"] as [string, string]]),
-    ...(trams ? [["train shared tram", "Tram"] as [string, string]] : []),
-    ["train stopped", "Stopped"],
-    ["train stale", "No recent update"],
+  const items: [string, string, string][] = [
+    ...(trainColour ? [["train", "Train", trainColour] as [string, string, string]] : []),
+    ...(tramColour ? [["train tram", "Tram", tramColour] as [string, string, string]] : []),
+    ["train stopped", "Stopped", colour],
+    ["train stale", "No recent update", colour],
   ];
   return (
     <ul className="legend muted">
-      {items.map(([cls, label]) => (
+      {items.map(([cls, label, markerColour]) => (
         <li key={label}>
           <svg width={28} height={24} viewBox="-14 -12 28 24" aria-hidden>
-            <path className={cls} d={ARROW} transform={cls.includes("tram") ? "scale(0.55)" : undefined} />
+            <path
+              className={cls}
+              d={ARROW}
+              transform={cls.includes("tram") ? "scale(0.55)" : undefined}
+              style={{ ["--line" as string]: markerColour }}
+            />
           </svg>
           {label}
         </li>

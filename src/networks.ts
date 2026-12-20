@@ -40,8 +40,6 @@ export interface Network {
   switches: Switch[];
   /** Switched on until the viewer chooses. */
   defaultSwitches: string[];
-  /** Trains on this line keep the usual colours; trains on other lines are white. Null for none. */
-  homeLine: string | null;
   attribution: string;
   /** The cartoon train on the loading and "Trip finished" screens. */
   cartoon: { model: Cartoon; cars: number };
@@ -73,7 +71,6 @@ export const NETWORKS: Record<City, Network> = {
     edgeOrder: melbourne.EDGE_ORDER,
     switches: [...lineSwitches(melbourne.LINES), ...tramSwitches],
     defaultSwitches: ["hurstbridge"],
-    homeLine: "hurstbridge",
     cartoon: { model: "xtrapolis", cars: 6 },
     attribution:
       "Source: Licensed from Public Transport Victoria under a Creative Commons Attribution 4.0 International Licence. Not affiliated with PTV.",
@@ -92,7 +89,6 @@ export const NETWORKS: Record<City, Network> = {
     edgeOrder: sydney.EDGE_ORDER,
     switches: sydney.SWITCHES.map((s) => ({ ...s, colour: sydney.GROUPS[s.id].colour, textColour: sydney.GROUPS[s.id].text })),
     defaultSwitches: ["t8"],
-    homeLine: null,
     cartoon: { model: "waratah", cars: 8 },
     attribution: "Source: Transport for NSW Open Data, under a Creative Commons Attribution 4.0 International Licence. Not affiliated with Transport for NSW.",
     alertsSite: "transportnsw.info",
@@ -110,7 +106,6 @@ export const NETWORKS: Record<City, Network> = {
     edgeOrder: brisbane.EDGE_ORDER,
     switches: lineSwitches(brisbane.LINES),
     defaultSwitches: ["airport"],
-    homeLine: null,
     cartoon: { model: "ngr", cars: 6 },
     attribution:
       "Source: Translink, Department of Transport and Main Roads, under a Creative Commons Attribution 4.0 International Licence. Not affiliated with Translink.",
