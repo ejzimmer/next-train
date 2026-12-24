@@ -83,3 +83,24 @@ export function buildDepartures(feed: FeedMessage, line: LineConfig, data: LineD
   for (const list of Object.values(stations)) list.sort((a, b) => a.time - b.time);
   return { feedTimestamp: toNum(feed.header.timestamp), stations };
 }
+
+export interface LineDepartures {
+  departures: DepartureDto[];
+  timetabledTrips: Record<string, unknown>;
+}
+
+/**
+ * One station's departures from every line that stops there, soonest first. A trip running through from one line
+ * to another is kept on each line whose timetable has it, so the app can show it under whichever is switched on;
+ * a trip no timetable has stays on the first line that lists it.
+ */
+export function mergeStationDepartures(lines: LineDepartures[]): DepartureDto[] {
+  const timetabled = lines.flatMap(({ departures, timetabledTrips }) => departures.filter((d) => d.tripId in timetabledTrips));
+  const timetabledIds = new Set(timetabled.map((d) => d.tripId));
+  const firstLineOfTrip = new Map<string, string>();
+  const untimetabled = lines
+    .flatMap(({ departures }) => departures)
+    .filter((d) => !timetabledIds.has(d.tripId))
+    .filter((d) => (firstLineOfTrip.get(d.tripId) ?? firstLineOfTrip.set(d.tripId, d.line).get(d.tripId)) === d.line);
+  return [...timetabled, ...untimetabled].sort((a, b) => a.time - b.time);
+}

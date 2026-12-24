@@ -10,6 +10,7 @@ import { StationBoard } from "./StationBoard";
 import { TrainCard } from "./TrainCard";
 import { TripFinished } from "./TripFinished";
 import { useNearestStation } from "./useNearestStation";
+import { pickShownDepartures } from "./shownDepartures";
 import { useNow, usePoll } from "./usePoll";
 import { hasLaterPeriods } from "./comingWeek";
 import { LaterDisruptionsButton } from "./LaterDisruptionsButton";
@@ -216,7 +217,7 @@ function CityMap({ network, onCity }: { network: Network; onCity: (city: City) =
     const seen = new Set<string>();
     return (vehicles.data?.vehicles ?? []).filter((v) => onLine.has(v.line) && !seen.has(v.id) && !!seen.add(v.id));
   }, [vehicles.data, onLine]);
-  const shownDepartures = departures.data?.departures.filter((d) => onLine.has(d.line));
+  const shownDepartures = useMemo(() => (departures.data ? pickShownDepartures(departures.data.departures, onLine) : undefined), [departures.data, onLine]);
   // Each line's alerts, with its switch; Disruptions merges the ones that read the same.
   const shownAlerts = useMemo(() => {
     const switchOf = (id: string) => network.switches.find((s) => s.id === id)!;
