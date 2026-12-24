@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { cities } from "../shared/lines";
 import { isLineRoute, isLineTrip } from "../shared/routes";
 import { melbourneTramType } from "../shared/trainType";
-import { TRAM_LINES } from "../shared/trams";
+import { serviceMidnight } from "../shared/schedule";
+import { scheduledTrams, scheduledTrip } from "../shared/scheduledTrams";
+import { TRAM_LINES, type TramTimetable } from "../shared/trams";
+import type { LineData } from "../shared/types";
 import { NETWORKS } from "../src/networks";
 import { networkGeometry, TRAM_SPACING } from "../src/schematic";
-import { TIMETABLED_WEDNESDAY } from "./tramTimetableDay";
 
 const route = (n: string) => TRAM_LINES.find((l) => l.id === `tram-${n}`)!;
 
@@ -66,23 +68,69 @@ describe("trams", () => {
 });
 
 describe("timetabled trams", () => {
-  it("places the trams running now on their route", async () => {
-    const { scheduledTrams, scheduledTrip } = await import("../shared/scheduledTrams");
-    const { tramData } = await import("../shared/lines");
-    const { config, data } = cities.melbourne["tram-96"];
-    const now = TIMETABLED_WEDNESDAY.morning;
-    const trams = scheduledTrams(config, data, tramData, now);
-    expect(trams.length).toBeGreaterThan(10);
-    for (const t of trams) {
-      expect(t.scheduled).toBe(true);
-      expect(t.segment).toBeGreaterThanOrEqual(0);
-      expect(t.segment).toBeLessThan(config.stations.length - 1);
-      expect(t.fraction).toBeGreaterThanOrEqual(0);
-      expect(t.fraction).toBeLessThanOrEqual(1);
-    }
-    expect(new Set(trams.map((t) => t.direction))).toEqual(new Set(["outbound", "citybound"]));
-    const trip = scheduledTrip(trams[0].tripId, data, now)!;
-    expect(trip.stops.length).toBeGreaterThan(0);
-    expect(trip.stops[0].time).toBeGreaterThanOrEqual(now - 30);
+  // Wednesday 3 March 2027, 9am in Melbourne.
+  const NOW = 1804024800;
+  const TODAY = "20270303";
+  const YESTERDAY = "20270302";
+  const sinceMidnight = (date: string) => NOW - serviceMidnight(date)!;
+
+  const { config, data } = cities.melbourne["tram-96"];
+  const [first, second, third] = config.stations.map((s) => data.stations[s.id].stopIds[0]);
+  const timetable: TramTimetable = {
+    generatedAt: "2027-03-01T00:00:00Z",
+    stopIds: {},
+    services: [[TODAY], [YESTERDAY], ["20270310"]],
+    routes: {
+      "96": {
+        patterns: [
+          { dir: "outbound", dest: "Outbound", stops: [[1, first, 0], [2, second, 120], [3, third, 240]] },
+          { dir: "citybound", dest: "Citybound", stops: [[1, third, 0], [2, second, 120], [3, first, 240]] },
+        ],
+        trips: {
+          "outbound-now": [0, sinceMidnight(TODAY) - 60, 0],
+          "citybound-now": [1, sinceMidnight(TODAY) - 180, 0],
+          "after-midnight": [0, sinceMidnight(YESTERDAY) - 60, 1],
+          "not-started": [0, sinceMidnight(TODAY) + 600, 0],
+          finished: [0, sinceMidnight(TODAY) - 600, 0],
+          "other-day": [0, sinceMidnight(TODAY) - 60, 2],
+        },
+      },
+    },
+  };
+  const trams = scheduledTrams(config, data, timetable, NOW);
+  const tram = (tripId: string) => trams.find((t) => t.tripId === tripId);
+
+  describe("placing trams on their route", () => {
+    it("puts a tram between the stops it's timetabled between, as far along as the time says", () => {
+      expect(tram("outbound-now")).toMatchObject({ segment: 0, fraction: 0.5, direction: "outbound", scheduled: true });
+      expect(tram("citybound-now")).toMatchObject({ segment: 0, fraction: 0.5, direction: "citybound", scheduled: true });
+    });
+
+    it("includes a trip from last night's service that's still running", () => {
+      expect(tram("after-midnight")).toMatchObject({ segment: 0, fraction: 0.5 });
+    });
+
+    it("shows only the trips running now on a day their service runs", () => {
+      expect(trams.map((t) => t.tripId).sort()).toEqual(["after-midnight", "citybound-now", "outbound-now"]);
+    });
+  });
+
+  describe("a timetabled tram's trip", () => {
+    const { patterns, trips } = timetable.routes["96"];
+    const tripData: LineData = {
+      ...data,
+      times: {
+        patterns: patterns.map((p) => p.stops),
+        trips: Object.fromEntries(Object.entries(trips).map(([tripId, [pattern, start]]) => [tripId, [pattern, start]])),
+      },
+    };
+
+    it("lists the stops still ahead, at their timetabled times", () => {
+      const trip = scheduledTrip("outbound-now", tripData, NOW)!;
+      expect(trip.stops.map((s) => [s.station, s.time - NOW])).toEqual([
+        [config.stations[1].id, 60],
+        [config.stations[2].id, 180],
+      ]);
+    });
   });
 });
