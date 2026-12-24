@@ -3,7 +3,7 @@ import { cityFeed, toNum } from "../../shared/feed";
 import { buildDepartures, mergeStationDepartures } from "../../shared/departures";
 import { cities } from "../../shared/lines";
 import { CACHE_HEADERS, cityOf, errorResponse } from "../../shared/http";
-import type { DepartureDto, StationDeparturesResponse } from "../../shared/types";
+import type { StationDeparturesResponse } from "../../shared/types";
 
 /** Departures from one station (?station=id&city=) on every line that stops there. */
 export default async (req: Request) => {
