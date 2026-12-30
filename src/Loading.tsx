@@ -5,6 +5,30 @@ const CAR = 104;
 /** Which cartoon train a city's screens show. */
 export type Cartoon = "xtrapolis" | "waratah" | "ngr";
 
+const WHEEL = { radius: 4, y: 52.5, spacing: 11 };
+
+/**
+ * A car's two bogies, set in from its ends (further from a driving car's nose), with the wheels tucked up
+ * behind the frame. Drawn before the body so its bottom edge overlaps them.
+ */
+function Bogies({ cab }: { cab?: boolean }) {
+  return (
+    <>
+      {[18, cab ? 80 : CAR - 18].map((center) => (
+        <g key={center}>
+          {[center - WHEEL.spacing / 2, center + WHEEL.spacing / 2].map((wheelX) => (
+            <g key={wheelX} className="xt-wheel" style={{ transformOrigin: `${wheelX}px ${WHEEL.y}px` }}>
+              <circle cx={wheelX} cy={WHEEL.y} r={WHEEL.radius} />
+              <line x1={wheelX - 3} x2={wheelX + 3} y1={WHEEL.y} y2={WHEEL.y} />
+            </g>
+          ))}
+          <rect x={center - 11} y={46} width={22} height={5.5} rx={1} className="xt-bogie" />
+        </g>
+      ))}
+    </>
+  );
+}
+
 /**
  * One cartoon X'Trapolis 100 car in Metro livery. Driving cars (`cab`) have the yellow cab on the right;
  * pass `flip` to put it on the left.
@@ -14,6 +38,7 @@ export function Car({ x, cab, flip }: { x: number; cab?: boolean; flip?: boolean
   const end = cab ? 88 : CAR;
   return (
     <g transform={flip ? `translate(${x + CAR} 0) scale(-1 1)` : `translate(${x} 0)`}>
+      <Bogies cab={cab} />
       <path d={body} className="xt-body" />
       <rect x={0} y={8} width={end} height={3} className="xt-roof" />
       {/* Blue lower band, sweeping up to full height behind the cab with paler triangles. */}
@@ -41,16 +66,6 @@ export function Car({ x, cab, flip }: { x: number; cab?: boolean; flip?: boolean
           <circle cx={96} cy={41} r={1.8} className="xt-light" />
         </>
       )}
-      {[16, CAR - 16].map((bx) => (
-        <g key={bx}>
-          {[-6, 6].map((dx) => (
-            <g key={dx} className="xt-wheel" style={{ transformOrigin: `${bx + dx}px 52px` }}>
-              <circle cx={bx + dx} cy={52} r={4.5} />
-              <line x1={bx + dx - 3} x2={bx + dx + 3} y1={52} y2={52} />
-            </g>
-          ))}
-        </g>
-      ))}
     </g>
   );
 }
@@ -67,6 +82,7 @@ export function WaratahCar({ x, cab, flip }: { x: number; cab?: boolean; flip?: 
   const decks: [number, number] = cab ? [30, 64] : [30, 76];
   return (
     <g transform={flip ? `translate(${x + CAR} 0) scale(-1 1)` : `translate(${x} 0)`}>
+      <Bogies cab={cab} />
       <path d={body} className="wt-body" />
       <rect x={0} y={2} width={end} height={3} className="xt-roof" />
       {[9, 27].map((y) => (
@@ -89,16 +105,6 @@ export function WaratahCar({ x, cab, flip }: { x: number; cab?: boolean; flip?: 
           <circle cx={97.5} cy={41} r={1.8} className="xt-light" />
         </>
       )}
-      {[16, CAR - 16].map((bx) => (
-        <g key={bx}>
-          {[-6, 6].map((dx) => (
-            <g key={dx} className="xt-wheel" style={{ transformOrigin: `${bx + dx}px 52px` }}>
-              <circle cx={bx + dx} cy={52} r={4.5} />
-              <line x1={bx + dx - 3} x2={bx + dx + 3} y1={52} y2={52} />
-            </g>
-          ))}
-        </g>
-      ))}
     </g>
   );
 }
@@ -113,6 +119,7 @@ export function NgrCar({ x, cab, flip }: { x: number; cab?: boolean; flip?: bool
   const doors = cab ? [14, 56] : [18, 72];
   return (
     <g transform={flip ? `translate(${x + CAR} 0) scale(-1 1)` : `translate(${x} 0)`}>
+      <Bogies cab={cab} />
       <path d={body} className="ngr-body" />
       <rect x={0} y={8} width={end} height={3} className="xt-roof" />
       <rect x={0} y={15} width={end} height={14} className="ngr-band" />
@@ -131,16 +138,6 @@ export function NgrCar({ x, cab, flip }: { x: number; cab?: boolean; flip?: bool
           <circle cx={97} cy={40} r={1.8} className="xt-light" />
         </>
       )}
-      {[16, CAR - 16].map((bx) => (
-        <g key={bx}>
-          {[-6, 6].map((dx) => (
-            <g key={dx} className="xt-wheel" style={{ transformOrigin: `${bx + dx}px 52px` }}>
-              <circle cx={bx + dx} cy={52} r={4.5} />
-              <line x1={bx + dx - 3} x2={bx + dx + 3} y1={52} y2={52} />
-            </g>
-          ))}
-        </g>
-      ))}
     </g>
   );
 }

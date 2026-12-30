@@ -197,6 +197,7 @@ footer { margin-top: 24px; }
 .ngr-door { fill: #e9ecef; stroke: #6b7682; stroke-width: 0.6; }
 .ngr-nose { fill: #2b3138; stroke: #4d5866; stroke-width: 1; }
 .xt-wheel circle { fill: #333; }
+.xt-bogie { fill: #4a4f55; }
 .xt-wheel line { stroke: #bbb; stroke-width: 1.5; }
 .xt-wheel { animation: xt-spin 0.7s linear infinite; }
 @keyframes xt-run { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
