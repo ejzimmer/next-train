@@ -34,7 +34,7 @@ export default async (req: Request) => {
     const now = Date.now() / 1000;
     const trip =
       buildTrip(feed, id, line.config, line.data, PLATFORM_STATIONS[city], now) ??
-      (line.config.mode === "tram" ? scheduledTrip(id, line.data, now, delayParam(params)) : null);
+      (city === "melbourne" ? scheduledTrip(id, line.data, now, delayParam(params)) : null);
     if (!trip) return errorResponse(404, "Trip not running");
     return new Response(JSON.stringify(trip), { headers: CACHE_HEADERS });
   } catch (e) {

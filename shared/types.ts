@@ -67,8 +67,11 @@ export interface LineData {
 export interface LineTimes {
   /** Stops on this line as [stop_sequence, stop_id, seconds after the trip's first stop here]. */
   patterns: [number, string, number][][];
-  /** Each trip's pattern index and scheduled time at its first stop here (seconds after midnight). */
-  trips: Record<string, [number, number]>;
+  /** Each trip's pattern index, scheduled time at its first stop here (seconds after midnight) and, where the
+   * timetable says which days it runs, its service's index in `services`. */
+  trips: Record<string, [pattern: number, start: number, service?: number]>;
+  /** The days (YYYYMMDD) each service runs. */
+  services?: string[][];
 }
 
 export interface VehicleDto {
@@ -90,7 +93,7 @@ export interface VehicleDto {
   cars: number;
   /** The car (or tram) numbers, when the feed gives real ones. */
   carNumbers: string[] | null;
-  /** Placed by the timetable, not a live report (trams, while their live feed has nothing). */
+  /** Placed by the timetable, not a live report (while the live feed has nothing current on the line). */
   scheduled?: boolean;
   /** Seconds late (negative: early), for a tram placed by its timetable and how late it's running. */
   delay?: number;
@@ -107,6 +110,8 @@ export interface DepartureDto {
   line: string;
   platform: string | null;
   cancelled: boolean;
+  /** Listed from the timetable, while the live feed has nothing on the line. */
+  scheduled?: boolean;
 }
 
 /** One trip's remaining stops (/api/trip). */

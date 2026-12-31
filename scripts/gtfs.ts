@@ -71,3 +71,39 @@ export function createLineReader(onLine: (line: string) => void) {
     }
   };
 }
+
+/** The days (YYYYMMDD) each service in calendar.txt and calendar_dates.txt runs, by service id. */
+function readServiceDays(files: Files): Map<string, Set<string>> {
+  const days = new Map<string, Set<string>>();
+  const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  for (const c of csv(files, "calendar.txt")) {
+    const set = new Set<string>();
+    const [y, m, d] = [c.start_date.slice(0, 4), c.start_date.slice(4, 6), c.start_date.slice(6)].map(Number);
+    for (let t = Date.UTC(y, m - 1, d); ; t += 86_400_000) {
+      const date = new Date(t).toISOString().slice(0, 10).replace(/-/g, "");
+      if (date > c.end_date) break;
+      if (c[weekdays[new Date(t).getUTCDay()]] === "1") set.add(date);
+    }
+    days.set(c.service_id, set);
+  }
+  for (const d of csv(files, "calendar_dates.txt")) {
+    const set = days.get(d.service_id) ?? new Set<string>();
+    if (d.exception_type === "1") set.add(d.date);
+    else set.delete(d.date);
+    days.set(d.service_id, set);
+  }
+  return days;
+}
+
+/**
+ * Returns a function giving a service id's index in `services`, adding the days it runs there the first time
+ * it's asked about, so trips can name their service by a small number.
+ */
+export function createServiceIndex(files: Files, services: string[][]): (serviceId: string) => number {
+  const days = readServiceDays(files);
+  const serviceIndex = new Map<string, number>();
+  return (serviceId) => {
+    if (!serviceIndex.has(serviceId)) serviceIndex.set(serviceId, services.push([...(days.get(serviceId) ?? [])].sort()) - 1);
+    return serviceIndex.get(serviceId)!;
+  };
+}
