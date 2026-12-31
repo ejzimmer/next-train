@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { City, NetworkAlertsResponse, StationDeparturesResponse, VehiclesResponse } from "../shared/types";
+import type { City, LineConfig, NetworkAlertsResponse, StationDeparturesResponse, VehiclesResponse } from "../shared/types";
 import { Disruptions } from "./Disruptions";
 import { HIDE_AFTER, LineMap } from "./LineMap";
 import { connectingBuses } from "./buses";
@@ -297,6 +297,10 @@ function CityMap({ network, onCity }: { network: Network; onCity: (city: City) =
     showStation(null);
     setSelectedTrain((current) => (current === tripId ? null : tripId));
   };
+  const onlyTimetabled = (mode: LineConfig["mode"]) => {
+    const ofMode = shownVehicles.filter((v) => network.lineById[v.line]?.mode === mode && now - v.timestamp <= HIDE_AFTER);
+    return ofMode.length > 0 && ofMode.every((v) => v.scheduled);
+  };
   const cardVehicle = shownVehicles.find((v) => v.tripId === selectedTrain);
 
   if (linked === "finished") return <TripFinished />;
@@ -333,7 +337,8 @@ function CityMap({ network, onCity }: { network: Network; onCity: (city: City) =
         <p className="muted">
           {vehicles.error ? "Live data unavailable, retrying" : stale}
         </p>
-        {!vehicles.error && shownVehicles.some((v) => v.scheduled) && !shownVehicles.some((v) => network.lineById[v.line]?.mode === "tram" && !v.scheduled) && <p className="muted">Live tram data unavailable</p>}
+        {!vehicles.error && onlyTimetabled("tram") && <p className="muted">Live tram data unavailable</p>}
+        {!vehicles.error && onlyTimetabled("metro-train") && <p className="muted">Live train data unavailable</p>}
         <p className="muted" aria-live="polite">
           {nearestText(nearest)}
         </p>

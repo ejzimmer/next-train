@@ -47,6 +47,17 @@ export function nearestServiceMidnight(start: number, now: number, timeZone = TI
   return candidates.reduce((best, m) => (Math.abs(m + start - now) < Math.abs(best + start - now) ? m : best));
 }
 
+/** The Melbourne service date (YYYYMMDD) that unix time `unix` falls on. */
+export const serviceDateOf = (unix: number) => localDate(TIME_ZONES.melbourne).format(unix * 1000).replace(/-/g, "");
+
+const running = new WeakMap<string[][], Set<string>[]>();
+/** Whether service `service` (its index in `services`, each a list of the days it runs) runs on `date`. */
+export function runsOn(services: string[][], service: number, date: string) {
+  let sets = running.get(services);
+  if (!sets) running.set(services, (sets = services.map((days) => new Set(days))));
+  return sets[service]?.has(date) ?? false;
+}
+
 const hasTime = (u: StopTimeUpdate) => !!(toNum(u.departure?.time) || toNum(u.arrival?.time));
 
 /**

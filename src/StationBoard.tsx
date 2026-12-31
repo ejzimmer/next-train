@@ -77,7 +77,7 @@ export function StationBoard({ stationId, colour, departures, vehicles, now, onC
         <p className="pid-empty">No {tramStop ? "trams" : "trains"} in the live feed</p>
       ) : (
         upcoming.map((d) => (
-          <div key={d.tripId} className={`pid-row${d.cancelled ? " cancelled" : ""}`} style={{ borderLeftColor: lineById[d.line]?.colour }}>
+          <div key={d.tripId} className={`pid-row${d.cancelled ? " cancelled" : d.scheduled ? " scheduled" : ""}`} style={{ borderLeftColor: lineById[d.line]?.colour }}>
             <span className="pid-time">{formatTime(d.time, timeZone)}</span>
             {lineById[d.line]?.mode === "tram" && <span className="pid-route">{routeNumber(lineById[d.line])}</span>}
             <span className="pid-dest">{name(d.destination)}</span>

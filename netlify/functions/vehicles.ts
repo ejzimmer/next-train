@@ -5,6 +5,7 @@ import { liveBuses } from "../../shared/busVehicles";
 import { cityFeed, feedSummary, melbourneBusFeed } from "../../shared/feed";
 import { cities, tramData, type Lines } from "../../shared/lines";
 import { liveTrams, ptvCredentials, type LiveTram } from "../../shared/ptvTimetable";
+import { addTimetabledTrains } from "../../shared/scheduledTrains";
 import { scheduledTrams } from "../../shared/scheduledTrams";
 import { buildVehicles, startOf, type PlacedVehicle } from "../../shared/vehicles";
 import { CACHE_HEADERS, cityOf, errorResponse } from "../../shared/http";
@@ -35,11 +36,11 @@ export default async (req: Request) => {
     const feed = await cityFeed(city, "vehicles");
     const lines = cities[city];
     const perLine = Object.values(lines).map(({ config, data }) => buildVehicles(feed, config, data));
-    const vehicles = newestPerTrain(perLine.flatMap((r) => r.vehicles), lines);
+    const now = Math.floor(Date.now() / 1000);
+    const vehicles = addTimetabledTrains(newestPerTrain(perLine.flatMap((r) => r.vehicles), lines), lines, now);
     // A tram route the live feed has nothing on gets its trams from the timetable, placed by how late each is
     // running where the Timetable API says (for the routes the page shows, ?trams=96,86).
     const live = new Set(vehicles.map((v) => v.line));
-    const now = Math.floor(Date.now() / 1000);
     const missing = Object.values(lines).filter(({ config }) => config.mode === "tram" && !live.has(config.id));
     const delays = await tramDelays(missing, params, now);
     for (const { config, data } of missing) vehicles.push(...scheduledTrams(config, data, tramData, now, delays.get(config.id)));

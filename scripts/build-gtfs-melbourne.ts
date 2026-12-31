@@ -11,7 +11,7 @@ import { writeFileSync } from "node:fs";
 import { unzipSync } from "fflate";
 import type { Direction, LineConfig, LineData, LineTimes } from "../shared/types";
 import { LINES, STATIONS } from "../shared/network";
-import { csv, eachStopTime, load, type Files, type Row } from "./gtfs";
+import { createServiceIndex, csv, eachStopTime, load, type Files, type Row } from "./gtfs";
 
 const DEFAULT_SOURCE = "https://data.ptv.vic.gov.au/downloads/gtfs.zip";
 /** Metro trains' folder in the outer zip. */
@@ -52,7 +52,7 @@ function buildStations(files: Files) {
 }
 
 /** One line's trips and timetable, built from the stop_times rows of its trips (see buildLines). */
-function lineBuilder(line: LineConfig, stops: Row[], allStationOfStop: Map<string, string>) {
+function lineBuilder(line: LineConfig, files: Files, stops: Row[], allStationOfStop: Map<string, string>, serviceOfTrip: Map<string, string>) {
   // Only this line's stations count as being on the line.
   const onLine = new Set(line.stations.map((s) => s.id));
   const stationOfStop = new Map([...allStationOfStop].filter(([, id]) => onLine.has(id)));
@@ -100,7 +100,8 @@ function lineBuilder(line: LineConfig, stops: Row[], allStationOfStop: Map<strin
 
     // Many trips share a stopping pattern and running times, so store each pattern once
     // (times relative to the first stop) and give each trip its pattern and start time.
-    const times: LineTimes = { patterns: [], trips: {} };
+    const times: LineTimes = { patterns: [], trips: {}, services: [] };
+    const serviceIndexOf = createServiceIndex(files, times.services!);
     const patternIndex = new Map<string, number>();
     for (const [tripId, stopsOn] of schedule) {
       if (!trips[tripId]) continue;
@@ -109,7 +110,7 @@ function lineBuilder(line: LineConfig, stops: Row[], allStationOfStop: Map<strin
       const pattern = stopsOn.map(([seq, stop, time]): [number, string, number] => [seq, stop, time - start]);
       const key = JSON.stringify(pattern);
       if (!patternIndex.has(key)) patternIndex.set(key, times.patterns.push(pattern) - 1);
-      times.trips[tripId] = [patternIndex.get(key)!, start];
+      times.trips[tripId] = [patternIndex.get(key)!, start, serviceIndexOf(serviceOfTrip.get(tripId)!)];
     }
     console.log(`${times.patterns.length} stopping patterns`);
     writeFileSync(`data/${line.id}.times.json`, JSON.stringify(times) + "\n");
@@ -120,9 +121,11 @@ function lineBuilder(line: LineConfig, stops: Row[], allStationOfStop: Map<strin
 
 /** Every line's trips and timetable, from one pass over stop_times.txt. */
 function buildLines(files: Files, stops: Row[], stationOfStop: Map<string, string>) {
+  const trips = csv(files, "trips.txt");
+  const serviceOfTrip = new Map(trips.map((t) => [t.trip_id, t.service_id]));
   const builders = LINES.map((line) => ({
     line,
-    ...lineBuilder(line, stops, stationOfStop),
+    ...lineBuilder(line, files, stops, stationOfStop, serviceOfTrip),
   }));
   const routeLines = new Map<string, typeof builders>();
   for (const r of csv(files, "routes.txt"))
@@ -131,7 +134,7 @@ function buildLines(files: Files, stops: Row[], stationOfStop: Map<string, strin
       builders.filter((b) => b.line.routeIdMatch.some((m) => r.route_id.includes(m))),
     );
   const tripLines = new Map<string, typeof builders>();
-  for (const t of csv(files, "trips.txt")) {
+  for (const t of trips) {
     const on = routeLines.get(t.route_id);
     if (on?.length) tripLines.set(t.trip_id, on);
   }
